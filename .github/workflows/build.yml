@@ -1,0 +1,27 @@
+name: Build
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Unit tests, library and demo app
+        run: ./gradlew --stacktrace :persiandate:testDebugUnitTest :persiandate:assembleRelease :persiandate:publishToMavenLocal :app:assembleDebug
+      - name: Published library has no runtime dependencies
+        run: |
+          pom=$(find ~/.m2/repository/com/github/samanzamani/persiandate -name '*.pom' | head -n 1)
+          cat "$pom"
+          if grep -q '<dependency>' "$pom"; then
+            echo "The published library should not depend on anything"
+            exit 1
+          fi

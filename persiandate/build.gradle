@@ -1,24 +1,41 @@
-apply plugin: 'com.android.library'
-apply plugin: 'maven-publish'
+plugins {
+    id 'com.android.library'
+    id 'maven-publish'
+}
+
 android {
-    compileSdk 33
+    namespace = 'saman.zamani.persiandate'
+    // No Kotlin sources here: skip Kotlin compilation and keep kotlin-stdlib out of the dependencies.
+    enableKotlin = false
+    compileSdk = 37
+
     defaultConfig {
-        minSdkVersion 14
-        targetSdkVersion 33
+        minSdk = 14
+        aarMetadata {
+            // The library uses no Android APIs, so apps do not need the newest compileSdk to use it.
+            minCompileSdk = 21
+        }
     }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
     publishing {
         singleVariant('release') {
             withSourcesJar()
         }
     }
-    buildTypes {
-        release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-        }
-    }
-    namespace 'saman.zamani.persiandate'
 }
+
 dependencies {
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20180813'

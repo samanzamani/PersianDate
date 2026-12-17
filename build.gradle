@@ -1,21 +1,8 @@
-buildscript {
-    repositories {
-        google()
-        maven { url 'https://jitpack.io' }
-        mavenCentral()
-    }
-    dependencies {
-        classpath 'com.android.tools.build:gradle:8.2.0'
-    }
-}
-allprojects {
-    repositories {
-        google()
-        maven { url 'https://jitpack.io' }
-        mavenCentral()
-    }
+plugins {
+    id 'com.android.application' version '9.5.3' apply false
+    id 'com.android.library' version '9.5.3' apply false
 }
 
 tasks.register('clean', Delete) {
-    delete rootProject.buildDir
+    delete rootProject.layout.buildDirectory
 }
