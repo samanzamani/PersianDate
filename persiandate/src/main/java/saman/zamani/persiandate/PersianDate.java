@@ -893,30 +893,8 @@ public class PersianDate {
    */
   public PersianDate subDate(long SubYear, long SubMonth, long SubDay, long SubHour, long SubMinute,
       long SubSecond) {
-    Calendar cal = Calendar.getInstance();
-    //add day to cal
-    cal.setTime(this.toDate());
-    if (SubYear >= 1) {
-      cal.add(Calendar.YEAR, (int) -SubYear);
-    }
-    if (SubMonth >= 1) {
-      cal.add(Calendar.MONTH, (int) -SubMonth);
-    }
-    if (SubDay >= 1) {
-      cal.add(Calendar.DAY_OF_MONTH, (int) -SubDay);
-    }
-    if (SubHour >= 1) {
-      cal.add(Calendar.HOUR_OF_DAY, (int) -SubHour);
-    }
-    if (SubMinute >= 1) {
-      cal.add(Calendar.MINUTE, (int) -SubMinute);
-    }
-    if (SubSecond >= 1) {
-      cal.add(Calendar.SECOND, (int) -SubSecond);
-    }
-    this.timeInMilliSecond = cal.getTimeInMillis();
-    this.init();
-    return this;
+    return this.shiftDate(-positive(SubYear), -positive(SubMonth), -positive(SubDay),
+        -positive(SubHour), -positive(SubMinute), -positive(SubSecond));
   }
 
   /**
@@ -1066,31 +1044,8 @@ public class PersianDate {
    */
   public PersianDate addDate(long AddYear, long AddMonth, long AddDay, long AddHour, long AddMinute,
       long AddSecond) throws IllegalArgumentException{
-    Calendar cal = Calendar.getInstance();
-    //add day to cal
-    cal.setTime(this.toDate());
-    if (AddYear >= 1) {
-      cal.add(Calendar.YEAR, (int) AddYear);
-    }
-    if (AddMonth >= 1) {
-      cal.add(Calendar.MONTH, (int) AddMonth);
-    }
-    if (AddDay >= 1) {
-      cal.add(Calendar.DAY_OF_MONTH, (int) AddDay);
-    }
-    if (AddHour >= 1) {
-      cal.add(Calendar.HOUR_OF_DAY, (int) AddHour);
-    }
-    if (AddMinute >= 1) {
-      cal.add(Calendar.MINUTE, (int) AddMinute);
-    }
-    if (AddSecond >= 1) {
-      cal.add(Calendar.SECOND, (int) AddSecond);
-    }
-
-    this.timeInMilliSecond = cal.getTimeInMillis();
-    this.init();
-    return this;
+    return this.shiftDate(positive(AddYear), positive(AddMonth), positive(AddDay),
+        positive(AddHour), positive(AddMinute), positive(AddSecond));
   }
 
   /**
@@ -1454,6 +1409,48 @@ public class PersianDate {
 
   /*----- Helper Function-----*/
   //region Private functions
+
+  /**
+   * Move the date by the given amounts. Years and months are counted in the Jalali calendar, so
+   * adding a month to 1 Tir gives 1 Mordad. When the target month is shorter than the current day,
+   * the day becomes the last day of that month (for example 31 Farvardin minus one month gives the
+   * last day of Esfand). Days, hours, minutes and seconds are added on the timeline.
+   * Reported in #85 and #86.
+   */
+  private PersianDate shiftDate(long years, long months, long days, long hours, long minutes,
+      long seconds) throws IllegalArgumentException {
+    if (years != 0 || months != 0) {
+      long monthIndex = (long) this.shYear * 12 + (this.shMonth - 1) + years * 12 + months;
+      long newYear = monthIndex / 12;
+      long newMonth = monthIndex % 12;
+      if (newMonth < 0) {
+        newMonth += 12;
+        newYear -= 1;
+      }
+      if (newYear < 1 || newYear > Integer.MAX_VALUE) {
+        throw new IllegalArgumentException("PersianDate Error: ##=> Year must be greater than 0");
+      }
+      int year = (int) newYear;
+      int month = (int) newMonth + 1;
+      int day = Math.min(this.shDay, this.getMonthLength(year, month));
+      this.initJalaliDate(year, month, day, this.hour, this.minute, this.second);
+    }
+    if (days != 0 || hours != 0 || minutes != 0 || seconds != 0) {
+      Calendar cal = Calendar.getInstance();
+      cal.setTime(this.toDate());
+      cal.add(Calendar.DAY_OF_MONTH, (int) days);
+      cal.add(Calendar.HOUR_OF_DAY, (int) hours);
+      cal.add(Calendar.MINUTE, (int) minutes);
+      cal.add(Calendar.SECOND, (int) seconds);
+      this.timeInMilliSecond = cal.getTimeInMillis();
+      this.init();
+    }
+    return this;
+  }
+
+  private static long positive(long value) {
+    return value >= 1 ? value : 0;
+  }
 
   /**
    * Helper function
