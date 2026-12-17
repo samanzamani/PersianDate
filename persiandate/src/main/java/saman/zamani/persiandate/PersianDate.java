@@ -1,19 +1,17 @@
 package saman.zamani.persiandate;
 
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.GregorianCalendar;
 import java.util.Locale;
-import java.util.Objects;
 
 /**
  * Created by Saman Zamani(saman.zamani1@gmail.com) on 3/31/2017 AD.
  * Last update on Friday, July 15, 2022
  */
-public class PersianDate {
+public class PersianDate implements Comparable<PersianDate> {
 
   /*----- Define Variable ---*/
   private Long timeInMilliSecond;
@@ -139,12 +137,15 @@ public class PersianDate {
    * @param shYear Shamsi Year as a Integer value grate than 0
    * @return PersianDate
    * @throws IllegalArgumentException Return Exception if Year is less than 1
+   * If the current day does not exist in the new year (30 Esfand in a common year), the day
+   * becomes the last day of the month.
    */
   public PersianDate setShYear(int shYear) throws IllegalArgumentException {
     if (shYear < 1) {
       throw new IllegalArgumentException("PersianDate Error: ##=> Year must be greater than 0");
     }
     this.shYear = shYear;
+    this.shDay = Math.min(this.shDay, this.getMonthLength(shYear, this.shMonth));
     this.changeTime(true);
     return this;
   }
@@ -159,12 +160,15 @@ public class PersianDate {
    * @param shMonth Shamsi Month as a Integer value between 1 and 12
    * @return PersianDate
    * @throws IllegalArgumentException Return Exception if Month is less than 1 or greater than 12
+   * If the current day does not exist in the new month (for example 31 in Mehr), the day becomes
+   * the last day of that month.
    */
   public PersianDate setShMonth(int shMonth) throws IllegalArgumentException {
     if (shMonth < 1 || shMonth > 12) {
       throw new IllegalArgumentException("PersianDate Error: ##=> Month must be between 1 and 12");
     }
     this.shMonth = shMonth;
+    this.shDay = Math.min(this.shDay, this.getMonthLength(this.shYear, shMonth));
     this.changeTime(true);
     return this;
   }
@@ -211,6 +215,7 @@ public class PersianDate {
       throw new IllegalArgumentException("PersianDate Error: ##=> Year must be greater than 0");
     }
     this.grgYear = grgYear;
+    this.grgDay = Math.min(this.grgDay, this.getGrgMonthLength(grgYear, this.grgMonth));
     changeTime(false);
     return this;
   }
@@ -231,6 +236,7 @@ public class PersianDate {
       throw new IllegalArgumentException("PersianDate Error: ##=> Month must be between 1 and 12");
     }
     this.grgMonth = grgMonth;
+    this.grgDay = Math.min(this.grgDay, this.getGrgMonthLength(this.grgYear, grgMonth));
     changeTime(false);
     return this;
   }
@@ -266,7 +272,8 @@ public class PersianDate {
   }
 
   public int get12FormatHour(int hour) {
-    return hour <= 12 ? hour : (hour - 12);
+    int h = hour % 12;
+    return h == 0 ? 12 : h;
   }
 
   public int get12FormatHour() {
@@ -468,13 +475,7 @@ public class PersianDate {
    * @return boolean
    */
   public boolean grgIsLeap(int Year) {
-    if (Year % 4 == 0) {
-      if (Year % 100 == 0) {
-        return Year % 400 == 0;
-      }
-      return true;
-    }
-    return false;
+    return isGrgLeap(Year);
   }
 
   public boolean grgIsLeap() {
@@ -497,6 +498,16 @@ public class PersianDate {
    * @return true or false
    */
   public boolean isLeap(int year) {
+    return isJalaliLeap(year);
+  }
+
+  /**
+   * Check static is leap year for Jalali Date
+   *
+   * @param year Jalali year
+   * @return true if year is leap
+   */
+  public static boolean isJalaliLeap(int year) {
     double referenceYear = 1375;
     double startYear = 1375;
     double yearRes = year - referenceYear;
@@ -525,23 +536,19 @@ public class PersianDate {
   }
 
   /**
-   * Check static is leap year for Jalali Date
-   *
-   * @param year Jalali year
-   * @return true if year is leap
-   */
-  public static boolean isJalaliLeap(int year) {
-    return (new PersianDate().isLeap(year));
-  }
-
-  /**
    * Check static is leap year for Grg Date
    *
    * @param year Year
    * @return boolean
    */
   public static boolean isGrgLeap(int year) {
-    return (new PersianDate().grgIsLeap(year));
+    if (year % 4 == 0) {
+      if (year % 100 == 0) {
+        return year % 400 == 0;
+      }
+      return true;
+    }
+    return false;
   }
 
   /**
@@ -669,20 +676,20 @@ public class PersianDate {
    * Return list of month
    *
    * @param dialect dialect
-   * @return month names
+   * @return a copy of the month names, so changing it does not change this object
    */
   public String[] monthList(Dialect dialect) {
     switch (dialect) {
       case FINGLISH:
-        return this.FinglishMonthNames;
+        return this.FinglishMonthNames.clone();
       case AFGHAN:
-        return this.AfghanMonthNames;
+        return this.AfghanMonthNames.clone();
       case KURDISH:
-        return this.KurdishMonthNames;
+        return this.KurdishMonthNames.clone();
       case PASHTO:
-        return this.PashtoMonthNames;
+        return this.PashtoMonthNames.clone();
       default:
-        return this.monthNames;
+        return this.monthNames.clone();
     }
   }
 
@@ -846,14 +853,7 @@ public class PersianDate {
    * calc count of day in month
    */
   public int getMonthDays(int Year, int month) {
-    if (month == 12 && !this.isLeap(Year)) {
-      return 29;
-    }
-    if (month <= 6) {
-      return 31;
-    } else {
-      return 30;
-    }
+    return this.getMonthLength(Year, month);
   }
 
   /**
@@ -1122,12 +1122,12 @@ public class PersianDate {
   }
 
   /**
-   * compare to data
+   * Compare 2 date. True if the input date is before this date. Equal dates return false.
    *
    * @param dateInput Input
    */
   public Boolean before(PersianDate dateInput) {
-    return (!this.after(dateInput));
+    return (this.timeInMilliSecond > dateInput.getTime());
   }
 
   /**
@@ -1138,10 +1138,30 @@ public class PersianDate {
   }
 
   /**
+   * Two PersianDate objects are equal when they point to the same moment in time.
+   */
+  @Override
+  public boolean equals(Object other) {
+    if (this == other) {
+      return true;
+    }
+    if (!(other instanceof PersianDate)) {
+      return false;
+    }
+    return this.timeInMilliSecond.equals(((PersianDate) other).getTime());
+  }
+
+  @Override
+  public int hashCode() {
+    return this.timeInMilliSecond.hashCode();
+  }
+
+  /**
    * compare two data
    *
    * @return 0 = equal,1=data1 > anotherDate,-1=data1 > anotherDate
    */
+  @Override
   public int compareTo(PersianDate anotherDate) {
     return (this.timeInMilliSecond.compareTo(anotherDate.getTime()));
   }
@@ -1312,16 +1332,13 @@ public class PersianDate {
   }
 
   public int getGrgMonthLength(int grgYear, int grgMonth) {
-    Calendar cal = Calendar.getInstance();
-    //set year in cal object
-    cal.set(Calendar.YEAR, grgYear);
-    //set month in cal object
-    cal.set(Calendar.MONTH, grgMonth - 1);
+    // Start from day 1, so a short month never rolls over into the next one
+    GregorianCalendar cal = new GregorianCalendar(grgYear, grgMonth - 1, 1);
     return (cal.getActualMaximum(Calendar.DATE));
   }
 
   public int getGrgMonthLength(Date date) {
-    Calendar cal = Calendar.getInstance();
+    GregorianCalendar cal = new GregorianCalendar();
     cal.setTime(date);
     return (cal.getActualMaximum(Calendar.DATE));
   }
@@ -1452,29 +1469,17 @@ public class PersianDate {
     return value >= 1 ? value : 0;
   }
 
-  /**
-   * Helper function
-   */
-  private String textNumberFilter(String date) {
-    if (date.length() < 2) {
-      return "0" + date;
-    }
-    return date;
-  }
-
   private void init() {
-    this.grgYear = Integer
-        .parseInt(new SimpleDateFormat("yyyy", this.locale).format(this.timeInMilliSecond));
-    this.grgMonth = Integer
-        .parseInt(new SimpleDateFormat("MM", this.locale).format(this.timeInMilliSecond));
-    this.grgDay = Integer
-        .parseInt(new SimpleDateFormat("dd", this.locale).format(this.timeInMilliSecond));
-    this.hour = Integer
-        .parseInt(new SimpleDateFormat("HH", this.locale).format(this.timeInMilliSecond));
-    this.minute = Integer
-        .parseInt(new SimpleDateFormat("mm", this.locale).format(this.timeInMilliSecond));
-    this.second = Integer
-        .parseInt(new SimpleDateFormat("ss", this.locale).format(this.timeInMilliSecond));
+    // Always read the fields from the Gregorian calendar. A locale such as th_TH or ja_JP_JP
+    // uses another calendar, and its year must not be read as a Gregorian year.
+    GregorianCalendar cal = new GregorianCalendar();
+    cal.setTimeInMillis(this.timeInMilliSecond);
+    this.grgYear = cal.get(Calendar.YEAR);
+    this.grgMonth = cal.get(Calendar.MONTH) + 1;
+    this.grgDay = cal.get(Calendar.DAY_OF_MONTH);
+    this.hour = cal.get(Calendar.HOUR_OF_DAY);
+    this.minute = cal.get(Calendar.MINUTE);
+    this.second = cal.get(Calendar.SECOND);
 
     changeTime(false);
   }
@@ -1519,16 +1524,10 @@ public class PersianDate {
   }
 
   private void updateTimeStamp() {
-    try {
-      this.timeInMilliSecond = Objects
-          .requireNonNull(new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", this.locale)
-              .parse(
-                  "" + this.grgDay + "/" + this.grgMonth + "/" + this.getGrgYear() + " " + this.hour
-                      + ":" + this.minute + ":" + this.second))
-          .getTime();//reported in #https://github.com/samanzamani/PersianDate/issues/54
-    } catch (ParseException e) {
-      this.timeInMilliSecond = new Date().getTime();
-    }
+    GregorianCalendar cal = new GregorianCalendar();
+    cal.clear();
+    cal.set(this.grgYear, this.grgMonth - 1, this.grgDay, this.hour, this.minute, this.second);
+    this.timeInMilliSecond = cal.getTimeInMillis();
   }
 
   private void notify(int[] grg, int[] jalali) {
