@@ -26,6 +26,11 @@ dependencies {
 ```
 # what's new
 
+### Unreleased
+* `addMonths`/`subMonths`/`addYears`/`subYears` now count months and years in the Jalali calendar. `1 Tir + 1 month` is `1 Mordad`, and when the target month is shorter the day becomes its last day (`31 Farvardin 1404 - 1 month` is `30 Esfand 1403`). [#85](https://github.com/samanzamani/PersianDate/issues/85) [#86](https://github.com/samanzamani/PersianDate/issues/86)
+* Add `PersianDateConverter` for the Java 8 time API (`LocalDate`, `LocalDateTime`, `Instant`, `ZonedDateTime`). [#83](https://github.com/samanzamani/PersianDate/issues/83)
+* Document how to convert a Jalali date to Gregorian. [#84](https://github.com/samanzamani/PersianDate/issues/84)
+
 ### version 1.7.1
 * Fix add/sub reported bug (Reported By [@Alireza-Jamali](https://github.com/Alireza-Jamali)). [#81](https://github.com/samanzamani/PersianDate/issues/81)
 * Add new adds methods: `addWeeks`,`addDays`,`addMonths`,`addYears`,`addHours`,`addMinutes`,....
@@ -60,6 +65,47 @@ PersianDateFormat pdformater = new PersianDateFormat();
 pdformater.format(pdate);
 ```
 [More example](#example)
+
+## Convert Jalali (Shamsi) to Gregorian
+
+```java
+PersianDate pdate = new PersianDate().initJalaliDate(1404, 4, 1);
+pdate.getGrgYear();  // 2025
+pdate.getGrgMonth(); // 6
+pdate.getGrgDay();   // 22
+Date date = pdate.toDate();
+
+// From a string
+PersianDate parsed = new PersianDateFormat().parse("1404/04/01", "yyyy/MM/dd");
+
+// Only the numbers
+int[] grg = new PersianDate().jalali_to_gregorian(1404, 4, 1); // {2025, 6, 22}
+```
+
+## Convert Gregorian to Jalali (Shamsi)
+
+```java
+PersianDate pdate = new PersianDate().initGrgDate(2025, 6, 22);
+pdate.getShYear();  // 1404
+pdate.getShMonth(); // 4
+pdate.getShDay();   // 1
+```
+
+## Java 8 time API (`java.time`)
+
+`PersianDateConverter` converts to and from `LocalDate`, `LocalDateTime`, `Instant` and `ZonedDateTime`.
+`java.time` needs Android 8.0 (API 26) or newer, or [core library desugaring](https://developer.android.com/studio/write/java8-support#library-desugaring) on older devices.
+
+```java
+PersianDate pdate = PersianDateConverter.fromLocalDate(LocalDate.of(2025, 6, 22)); // 1404/04/01
+LocalDate gregorian = PersianDateConverter.toLocalDate(new PersianDate().initJalaliDate(1404, 4, 1));
+```
+
+From Kotlin with kotlinx-datetime, convert with `toJavaLocalDate()` first:
+
+```kotlin
+val pdate = PersianDateConverter.fromLocalDate(kotlinLocalDate.toJavaLocalDate())
+```
 
 ***PersianDateNumberCharacter***
 ---
@@ -108,14 +154,16 @@ pdformater.format(pdate);
 | initJalaliDate() |   init date from Jalali |
 | isLeap() |   Check Jalali year is leap (TRUE-FALSE) |
 | grgIsLeap() |   Check Gregorian year is leap (TRUE-FALSE) |
-| toJalali(int year, int month, int day) |  Convert  Gregorian to Jalali (return int[3]) |
-| toGregorian(int year, int month, int day) |  Convert  Jalali to Gregorian (return int[3]) |
+| gregorian_to_jalali(int year, int month, int day) |  Convert  Gregorian to Jalali (return int[3]) |
+| jalali_to_gregorian(int year, int month, int day) |  Convert  Jalali to Gregorian (return int[3]) |
 | dayOfWeek() |   0-6 (0=sat) |
 | getDayInYear() |   1-366 |
 | dayName() |   شنبه-جمعه |
 | monthName() |   فروردین-اسفند |
 | getMonthDays() |   return month lenght |
-| addDate() |   add some date to object |
+| addDate() |   add some date to object (months and years in the Jalali calendar) |
+| addMonths(int) / subMonths(int) |   add or subtract Jalali months |
+| addYears(int) / subYears(int) |   add or subtract Jalali years |
 | after(PersianDate dateInput) |   Compare 2 date (true=if input date after this) |
 | before(PersianDate dateInput) |   Compare 2 date (true=if input date before this) |
 | equals(PersianDate dateInput) |   Compare 2 date (true=if input date equals this) |
