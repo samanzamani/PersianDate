@@ -21,12 +21,12 @@ allprojects {
 Step 2.Add the dependency
 ```groovy
 dependencies {
-    implementation 'com.github.samanzamani:PersianDate:1.8.0'
+    implementation 'com.github.samanzamani:PersianDate:2.0.0'
 }
 ```
 # what's new
 
-### Next version (unreleased)
+### version 2.0.0
 * Fix `getGrgMonthLength(year, month)`, which could return the wrong length when run on the 29th, 30th or 31st of a month.
 * `PersianDate` now has `equals(Object)` and `hashCode()`, and implements `Comparable<PersianDate>`, so it works in `HashSet`, `HashMap`, `TreeSet` and `Collections.sort`.
 * `PersianDateFormat.parse` accepts Persian (۱۴۰۴) and Arabic (١٤٠٤) digits.
