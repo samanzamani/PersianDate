@@ -5,6 +5,8 @@ plugins {
 
 android {
     namespace = 'saman.zamani.persiandate'
+    // No Kotlin sources here: skip Kotlin compilation and keep kotlin-stdlib out of the dependencies.
+    enableKotlin = false
     compileSdk = 37
 
     defaultConfig {
