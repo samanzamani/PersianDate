@@ -26,6 +26,26 @@ dependencies {
 ```
 # what's new
 
+### Next version (unreleased)
+* Fix `getGrgMonthLength(year, month)`, which could return the wrong length when run on the 29th, 30th or 31st of a month.
+* `PersianDate` now has `equals(Object)` and `hashCode()`, and implements `Comparable<PersianDate>`, so it works in `HashSet`, `HashMap`, `TreeSet` and `Collections.sort`.
+* `PersianDateFormat.parse` accepts Persian (۱۴۰۴) and Arabic (١٤٠٤) digits.
+* The static and instance `format` methods now share one code path and replace each key once.
+* Small cleanups: `isJalaliLeap` and `isGrgLeap` no longer create a new object, `getMonthDays` uses `getMonthLength`, and the Gregorian fields are read with `GregorianCalendar`.
+
+#### Breaking changes
+Most code needs no change. These methods now behave differently:
+
+| Method | Before | Now | How to migrate |
+|---|---|---|---|
+| `before(PersianDate)` | Returned `true` when both dates were equal | Returns `false` for equal dates. It is `true` only when the input date is before this date | For the old result use `!date.after(input)` |
+| `get12FormatHour()` | Returned `0` at midnight (hour 0) | Returns `12`, like a 12-hour clock. The `g` format key shows `12` too | If you need `0`, check `getHour() == 0` |
+| `setShMonth`, `setShYear`, `setGrgMonth`, `setGrgYear` | When the day did not exist in the new month (31 Farvardin to Esfand), the getters still showed day 31 while the real date had moved to the next month | The day becomes the last day of the new month (29 or 30 Esfand), and every getter matches `getTime()` | To move into the next month instead, use `addDays` after the change |
+| `PersianDateFormat` with `FARSI` numbers | Used Arabic `٣` and `٩` for 3 and 9 | Uses Persian `۳` and `۹` | If you compared the output with strings that had `٣` or `٩`, update them |
+| `PersianDateFormat.parse` | Threw `NumberFormatException` or `StringIndexOutOfBoundsException` for some bad input, such as `14.4` or a date shorter than the pattern | Throws `ParseException` | Catch `ParseException` |
+| `monthList()` and `monthList(Dialect)` | Returned the object's own array, so changing it changed `monthName()` | Returns a copy | Nothing to do unless you changed the array on purpose |
+| `equals(Object)` | Compared object identity | Two `PersianDate` objects for the same moment are equal | Use `==` if you need identity |
+
 ### version 1.8.0
 * `addMonths`/`subMonths`/`addYears`/`subYears` now count months and years in the Jalali calendar. `1 Tir + 1 month` is `1 Mordad`, and when the target month is shorter the day becomes its last day (`31 Farvardin 1404 - 1 month` is `30 Esfand 1403`). [#85](https://github.com/samanzamani/PersianDate/issues/85) [#86](https://github.com/samanzamani/PersianDate/issues/86)
 * Add `PersianDateConverter` for the Java 8 time API (`LocalDate`, `LocalDateTime`, `Instant`, `ZonedDateTime`). [#83](https://github.com/samanzamani/PersianDate/issues/83)
@@ -166,7 +186,7 @@ val pdate = PersianDateConverter.fromLocalDate(kotlinLocalDate.toJavaLocalDate()
 | addMonths(int) / subMonths(int) |   add or subtract Jalali months |
 | addYears(int) / subYears(int) |   add or subtract Jalali years |
 | after(PersianDate dateInput) |   Compare 2 date (true=if input date after this) |
-| before(PersianDate dateInput) |   Compare 2 date (true=if input date before this) |
+| before(PersianDate dateInput) |   Compare 2 date (true=if input date before this, false if equal) |
 | equals(PersianDate dateInput) |   Compare 2 date (true=if input date equals this) |
 | untilToday() |   Cal year,month,day until now |
 | getDayuntilToday() |   Cal day until now |

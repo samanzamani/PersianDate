@@ -21,9 +21,8 @@ public class PersianDateFormat {
   /**
    * Key for convert Date to String
    */
-  private final String[] key = {"a", "l", "j", "F", "Y", "H", "i", "s", "d", "g", "n", "m", "t", "w", "y",
-      "z", "A",
-      "L","X","C","E","P","Q","R"};
+  private static final String[] KEYS = {"a", "l", "j", "F", "Y", "H", "i", "s", "d", "g", "n", "m",
+      "t", "w", "y", "z", "A", "L", "X", "C", "E", "P", "Q", "R"};
   //from version 1.3.3 pattern is public and has de
   private String pattern = "l j F Y H:i:s";
   private PersianDateNumberCharacter numberCharacter = PersianDateNumberCharacter.ENGLISH;
@@ -98,23 +97,39 @@ public class PersianDateFormat {
    * @return return date
    */
   public static String format(PersianDate date, String pattern, PersianDateNumberCharacter numberFormatCharacter) {
-    if(pattern == null) pattern="l j F Y H:i:s";
-    String[] key = {"a", "l", "j", "F", "Y", "H", "i", "s", "d", "g", "n", "m", "t", "w", "y", "z",
-        "A", "L","X","C","E","P","Q","R"};
-    String year2;
-    if (("" + date.getShYear()).length() == 2) {
-      year2 = "" + date.getShYear();
-    } else if (("" + date.getShYear()).length() == 3) {
-      year2 = ("" + date.getShYear()).substring(2, 3);
-    } else {
-      year2 = ("" + date.getShYear()).substring(2, 4);
+    if (pattern == null) {
+      pattern = "l j F Y H:i:s";
     }
-    String[] values = {
+    String[] values = values(date);
+    if (numberFormatCharacter == PersianDateNumberCharacter.FARSI) {
+      farsiCharacter(values);
+    }
+    return replaceKeys(pattern, KEYS, values);
+  }
+
+  public String format(PersianDate date) {
+    return format(date, this.pattern, this.numberCharacter);
+  }
+
+  /**
+   * Values for each key, in the same order as KEYS
+   */
+  private static String[] values(PersianDate date) {
+    String year = "" + date.getShYear();
+    String year2;
+    if (year.length() == 2) {
+      year2 = year;
+    } else if (year.length() == 3) {
+      year2 = year.substring(2, 3);
+    } else {
+      year2 = year.substring(2, 4);
+    }
+    return new String[]{
         date.getShortTimeOfTheDay(),
         date.dayName(),
         "" + date.getShDay(),
         date.monthName(),
-        "" + date.getShYear(),
+        year,
         textNumberFilterStatic("" + date.getHour()),
         textNumberFilterStatic("" + date.getMinute()),
         textNumberFilterStatic("" + date.getSecond()),
@@ -135,53 +150,6 @@ public class PersianDateFormat {
         date.dayFinglishName(),
         date.dayEnglishName()
     };
-    if(numberFormatCharacter == PersianDateNumberCharacter.FARSI){
-      PersianDateFormat.farsiCharacter(values);
-    }
-    for (int i = 0; i < key.length; i++) {
-      pattern = pattern.replace(key[i], values[i]);
-    }
-    return pattern;
-  }
-
-  public String format(PersianDate date) {
-    String year2;
-    if (("" + date.getShYear()).length() == 2) {
-      year2 = "" + date.getShYear();
-    } else if (("" + date.getShYear()).length() == 3) {
-      year2 = ("" + date.getShYear()).substring(2, 3);
-    } else {
-      year2 = ("" + date.getShYear()).substring(2, 4);
-    }
-    String[] values = {
-        date.getShortTimeOfTheDay(),
-        date.dayName(),
-        "" + date.getShDay(),
-        date.monthName(),
-        "" + date.getShYear(),
-        this.textNumberFilter("" + date.getHour()),
-        this.textNumberFilter("" + date.getMinute()),
-        this.textNumberFilter("" + date.getSecond()),
-        this.textNumberFilter("" + date.getShDay()),
-        "" + date.get12FormatHour(),
-        "" + date.getShMonth(),
-        this.textNumberFilter("" + date.getShMonth()),
-        "" + date.getMonthDays(),
-        "" + date.dayOfWeek(),
-        year2, "" + date.getDayInYear(),
-        date.getTimeOfTheDay(),
-        (date.isLeap() ? "1" : "0"),
-        date.AfghanMonthName(),
-        date.KurdishMonthName(),
-        date.PashtoMonthName(),
-        date.FinglishMonthName(),
-        date.dayFinglishName(),
-        date.dayEnglishName()
-    };
-    if(this.numberCharacter == PersianDateNumberCharacter.FARSI){
-      farsiCharacter(values);
-    }
-    return this.stringUtils(this.pattern, this.key, values);
   }
 
   /**
@@ -200,6 +168,7 @@ public class PersianDateFormat {
    * @param pattern pattern
    */
   public PersianDate parse(String date, String pattern) throws ParseException {
+    date = toEnglishDigits(date);
     ArrayList<Integer> JalaliDate = new ArrayList<Integer>() {{
       add(0);
       add(0);
@@ -212,11 +181,14 @@ public class PersianDateFormat {
       if ((pattern.contains(key_parse[i]))) {
         int start_temp = pattern.indexOf(key_parse[i]);
         int end_temp = start_temp + key_parse[i].length();
+        if (end_temp > date.length()) {
+          throw new ParseException("Parse Exception: date is shorter than the pattern", start_temp);
+        }
         String dateReplace = date.substring(start_temp, end_temp);
-        if (dateReplace.matches("[-+]?\\d*\\.?\\d+")) {
+        if (dateReplace.matches("\\d+")) {
           JalaliDate.set(i, Integer.parseInt(dateReplace));
         } else {
-          throw new ParseException("Parse Exception", 10);
+          throw new ParseException("Parse Exception", start_temp);
         }
       }
     }
@@ -248,17 +220,45 @@ public class PersianDateFormat {
   }
 
   /**
-   * Replace String
+   * Replace every key in the pattern with its value in one pass, so a value that was already put
+   * in is never changed by a later key.
    *
-   * @param text String
-   * @param key Looking for
+   * @param text pattern
+   * @param key keys, one character each
    * @param values Replace with
    */
-  private String stringUtils(String text, String[] key, String[] values) {
-    for (int i = 0; i < key.length; i++) {
-      text = text.replace(key[i], values[i]);
+  private static String replaceKeys(String text, String[] key, String[] values) {
+    StringBuilder out = new StringBuilder(text.length() + 16);
+    outer:
+    for (int c = 0; c < text.length(); c++) {
+      for (int i = 0; i < key.length; i++) {
+        if (text.startsWith(key[i], c)) {
+          out.append(values[i]);
+          c += key[i].length() - 1;
+          continue outer;
+        }
+      }
+      out.append(text.charAt(c));
     }
-    return text;
+    return out.toString();
+  }
+
+  /**
+   * Turn Persian (۰-۹) and Arabic (٠-٩) digits into English digits
+   */
+  private static String toEnglishDigits(String text) {
+    StringBuilder out = new StringBuilder(text.length());
+    for (int i = 0; i < text.length(); i++) {
+      char ch = text.charAt(i);
+      if (ch >= '\u06F0' && ch <= '\u06F9') {
+        out.append((char) ('0' + (ch - '\u06F0')));
+      } else if (ch >= '\u0660' && ch <= '\u0669') {
+        out.append((char) ('0' + (ch - '\u0660')));
+      } else {
+        out.append(ch);
+      }
+    }
+    return out.toString();
   }
 
   /**
@@ -267,13 +267,6 @@ public class PersianDateFormat {
    * @param date data
    * @return return string with 0 in start
    */
-  private String textNumberFilter(String date) {
-    if (date.length() < 2) {
-      return "0" + date;
-    }
-    return date;
-  }
-
   public static String textNumberFilterStatic(String date) {
     if (date.length() < 2) {
       return "0" + date;
@@ -288,12 +281,12 @@ public class PersianDateFormat {
    * @return a converted string array
    */
   public static String[] farsiCharacter(String[] values){
-    String[] persianChars = {"۰", "۱", "۲", "٣", "۴", "۵", "۶", "۷", "۸", "٩"};
+    String[] persianChars = {"۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"};
     String[] englishChars = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
     for (int i = 0; i < values.length; i++) {
       String tmpValue = values[i];
       for (int j = 0; j< persianChars.length;j++){
-        tmpValue = tmpValue.replaceAll(englishChars[j],persianChars[j]);
+        tmpValue = tmpValue.replace(englishChars[j], persianChars[j]);
       }
       values[i] = tmpValue;
     }
