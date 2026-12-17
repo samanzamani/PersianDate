@@ -21,15 +21,16 @@ allprojects {
 Step 2.Add the dependency
 ```groovy
 dependencies {
-    implementation 'com.github.samanzamani:PersianDate:1.7.1'
+    implementation 'com.github.samanzamani:PersianDate:1.8.0'
 }
 ```
 # what's new
 
-### Unreleased
+### version 1.8.0
 * `addMonths`/`subMonths`/`addYears`/`subYears` now count months and years in the Jalali calendar. `1 Tir + 1 month` is `1 Mordad`, and when the target month is shorter the day becomes its last day (`31 Farvardin 1404 - 1 month` is `30 Esfand 1403`). [#85](https://github.com/samanzamani/PersianDate/issues/85) [#86](https://github.com/samanzamani/PersianDate/issues/86)
 * Add `PersianDateConverter` for the Java 8 time API (`LocalDate`, `LocalDateTime`, `Instant`, `ZonedDateTime`). [#83](https://github.com/samanzamani/PersianDate/issues/83)
 * Document how to convert a Jalali date to Gregorian. [#84](https://github.com/samanzamani/PersianDate/issues/84)
+* Build updated to Gradle 9.9, Android Gradle Plugin 9.5 and compileSdk 37. The library still supports minSdk 14 and has no dependencies. [#89](https://github.com/samanzamani/PersianDate/pull/89)
 
 ### version 1.7.1
 * Fix add/sub reported bug (Reported By [@Alireza-Jamali](https://github.com/Alireza-Jamali)). [#81](https://github.com/samanzamani/PersianDate/issues/81)
